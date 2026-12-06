@@ -1,16 +1,32 @@
+/* ============================================
+   EXTERNÍ PÍSMA
+   Načte dvě písma pro nápis, autorovy údaje a záložní styl systému.
+   Lze změnit názvy písma nebo odstranit import při použití lokálních fontů.
+   ============================================ */
 @import url("https://fonts.cdnfonts.com/css/ica-rubrik-black");
 @import url("https://fonts.cdnfonts.com/css/poppins");
 
+/* ============================================
+   NÁVIGACE S CROSS-DOCUMENT VIEW TRANSITIONS
+   @view-transition povolí animované přechody při návazné navigaci
+   v prohlížečích podporujících tuto API.
+   lze změnit: navigation (auto / hodnoty podle podpořené API),
+   v prohlížečích bez podpory se používá běžná navigace.
+   ============================================ */
 @view-transition {
   navigation: auto;
 }
 
+/* Odchozí a příchozí stránka se při přechodu prolínají po 300 ms,
+   což lze upravit pomocí animation-duration a animation-timing-function. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 300ms;
   animation-timing-function: ease-in-out;
 }
 
+/* Při nastaveném režimu sníženého pohybu přechod téměř vypne,
+   aby se animace neprováděla proti přístupnostním preferencím uživatele. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
@@ -18,6 +34,12 @@
   }
 }
 
+/* ============================================
+   SHARED ELEMENT TRANSITIONS – GALERIE
+   Každému miniaturu přiřadí jedinečný název snapshotu.
+   Název musí být na cílové stránce shodný s názvem galerie.
+   Čísla lze rozšířit pouze přidáním dalšího pravidla a dalšího prvku.
+   ============================================ */
 .gallery .images a:nth-child(1) img {
   view-transition-name: gallery-1;
 }
@@ -55,6 +77,11 @@
   view-transition-name: gallery-12;
 }
 
+/* ============================================
+   SHARED ELEMENT TRANSITIONS – DETAILNÍ STRÁNKY
+   Toto přiřazuje stejné názvy velkým obrázkům na stránkách view/N.html.
+   Úprava zde musí odpovídat pravidlům galerie a třídám viewer-page--N.
+   ============================================ */
 .viewer-page--1 .viewer__img {
   view-transition-name: gallery-1;
 }
@@ -92,6 +119,8 @@
   view-transition-name: gallery-12;
 }
 
+/* Pokud uživatel preferuje snížený pohyb, ani obrázky nepotřebují pojmenovaný
+   View Transition; sníženou animaci zachytí pravidlo výše. */
 @media (prefers-reduced-motion: reduce) {
   .gallery .images img,
   .viewer__img {
@@ -99,43 +128,87 @@
   }
 }
 
+/* ============================================
+   SPOLEČNÉ POZADÍ STRÁNEK
+   Vytvoří tmavý, pevný a celé okno vyplňující základ.
+   Lze změnit: barvy gradientu, jeho směr nebo background-attachment.
+   ============================================ */
 .background {
-  background: linear-gradient(135deg, #fed622, #ee8018);
+  background: linear-gradient(135deg, #0a0a0a, #070707);
   background-attachment: fixed;
   width: 100vw;
   height: 100vh;
   margin: 0;
 }
 
+/* ============================================
+   HLAVNÍ DOMOVSKÁ SCÉNA
+   .banner je plnoobrazovková plocha pro 3D kolečko, nadpis a model.
+   ============================================ */
 .banner {
   width: 100%;
   height: 100vh;
   text-align: center;
   overflow: hidden;
-  position: relative;
+  position: fixed;
+  background-image: url(assets/ba2.png);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center top;
 }
 
-.banner .slider {
+/* Rámeček drží 3D carousel pohromadě a přizpůsobuje jeho rozměry obrazovce. */
+.carousel-frame {
+  --card-width: clamp(80px, 11vw, 160px);
+  --card-height: clamp(120px, 18vw, 230px);
+  --carousel-radius: clamp(120px, 34vw, 480px);
   position: absolute;
-  width: 180px;
-  height: 250px;
-  top: 10%;
-  left: calc(50% - 100px);
+  top: 50%;
+  left: 50%;
+  width: min(94vw, 1250px);
+  height: min(70vh, 650px);
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  background: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* 3D KOLEČKO
+   .slider je středový animovaný rotor: absolutní rozměry a perspektiva
+   vytvoří prostorovou scénu, animation: autoRun do něj přidává rotaci.
+   Lze změnit: width, height, top, left, perspective a délku 20s animace.
+   Pozice a počet položek jsou předány přes CSS proměnné z HTML. */
+.carousel-frame .slider {
+  position: absolute;
+  width: var(--card-width);
+  height: var(--card-height);
+  top: 50%;
+  left: 50%;
+  margin-left: calc(var(--card-width) / -2);
+  margin-top: calc(var(--card-height) / -2);
   transform-style: preserve-3d;
   transform: perspective(1000px);
   animation: autoRun 20s linear infinite;
   z-index: 1;
 }
 
+/* Jednotlivá karta
+   --position určuje pořadí, --quantity určuje počet všech položek.
+   rotateY rozdělí kartu rovnoměrně po kruhu a translateZ určuje její poloměr.
+   Lze změnit: vzdálenost translateZ nebo úhel vypočtený vzorcem níže. */
 .banner .slider .item {
   position: absolute;
   inset: 0 0 0 0;
   transform: rotateY(
       calc((var(--position) - 1) * (360 / var(--quantity)) * 1deg)
     )
-    translateZ(550px);
+    translateZ(var(--carousel-radius));
 }
 
+/* Obrázky v 3D kolečku vyplní kartu a získají konzistentní zaoblení.
+   Lze změnit: border-radius, opacity nebo object-fit. */
 .banner .slider .item img {
   width: 100%;
   height: 100%;
@@ -144,9 +217,12 @@
   opacity: 0.93;
 }
 
+/* Obsah nad kolečkem
+   Zarovná nadpis, autora a modelní vrstvu ve spodní části stránky.
+   bottom: -100px posouvá obsah dolů; zápornou hodnotu lze upravit podle výšky textu. */
 .banner .content {
   position: absolute;
-  bottom: -100px;
+  bottom: -10px;
   left: 50%;
   transform: translateX(-50%);
   width: min(1600px, 100vw);
@@ -158,14 +234,19 @@
   align-items: center;
 }
 
+/* Hlavní výrazný nadpis
+   ICA Rubrik je načteno externě, velikost 16em je tučné a široké kompozici.
+   Lze změnit: velikost, barvu a textové obrysování. */
 .banner .content h1 {
   font-family: "ICA Rubrik";
-  font-size: 16em;
+  font-size: 5em;
   line-height: 1em;
   color: #535d5e;
   position: relative;
 }
 
+/* Konturovaný text se překrývá přes základní nadpis.
+   data-content přebírá text z HTML atributu, takže CSS nemá text natvrdo. */
 .banner .content h1::after {
   position: absolute;
   inset: 0 0 0 0;
@@ -175,6 +256,8 @@
   color: transparent;
 }
 
+/* Autorův blok používá Poppins a je zarovnán doprava.
+   Lze změnit: šířku, barvu, velikost nadpisu a zarovnání. */
 .banner .content .author {
   font-family: "Poppins";
   text-align: right;
@@ -191,18 +274,15 @@
   font-weight: 700;
 }
 
+/* Obrázek se vykresluje jako pozadí .banner, tento původní prvek už není potřeba. */
 .banner .content .model {
-  background-image: url(assets/BlueBoy.webp);
-  width: 100%;
-  height: 95vh;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  background-size: auto 90%;
-  background-repeat: no-repeat;
-  background-position: center top;
+  display: none;
 }
 
+/* KLÍČOVÉ SNÍMKY 3D ANIMACE
+   Mění otočení rotoru kolem X a Y; ukončí se o jednu úplnou otáčku.
+   Mírně nakloní celý rotor a může běžet neomezeně.
+   Lze změnit: úhel rotateX, délku trvání .slider nebo směr rotace. */
 @keyframes autoRun {
   from {
     transform: perspective(1000px) rotateX(-16deg) rotateY(0deg);
@@ -212,6 +292,73 @@
   }
 }
 
+@media (max-width: 700px) {
+  .background {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .banner {
+    height: 100vh;
+    height: 100dvh;
+    background-image: url(assets/ha1.png);
+    background-position: center;
+  }
+
+  .carousel-frame {
+    --card-width: clamp(48px, 13vw, 86px);
+    --card-height: clamp(104px, 30vw, 170px);
+    --carousel-radius: clamp(108px, 38vw, 230px);
+    top: 42%;
+    width: 90vw;
+    height: 55vh;
+    height: 55dvh;
+    border-radius: 18px;
+  }
+
+  .carousel-frame .slider {
+    animation-duration: 28s;
+  }
+
+  .banner .content {
+    bottom: 2vh;
+    width: 100%;
+    padding: 0 12px;
+    box-sizing: border-box;
+    gap: 0.25rem 1rem;
+    justify-content: center;
+  }
+
+  .banner .content h1 {
+    margin: 0;
+    font-size: clamp(3.2rem, 14vw, 5rem);
+  }
+
+  .banner .content .author {
+    max-width: 100%;
+    color: #f2f2f2;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .banner .content .author h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.1;
+  }
+
+  .banner .content .author p {
+    margin: 0.25rem 0 0;
+  }
+}
+
+/* ============================================
+   GALERIE
+   Layout je omezený na 1800 px a má vodorovné odsazení.
+   Lze změnit: šířku, výšku, maximální velikost nebo margin.
+   ============================================ */
 .gallery {
   width: calc(100% - 64px);
   height: 100vh;
@@ -219,12 +366,15 @@
   margin: 0 auto;
 }
 
+/* Horní lišta galerie zarovnává nadpis a odkaz na domovskou stránku. */
 .gallery .title {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+/* Nadpis galerie používá velké obrysované písmo ICA Rubrik.
+   Lze změnit: velikost, barvu, margin nebo tloušťku a barvu obrysu. */
 .gallery .title h1 {
   font-family: "ICA Rubrik";
   font-size: 3.5em;
@@ -233,15 +383,23 @@
   -webkit-text-stroke: 2px #d2d2d2;
 }
 
+/* Ikona vedle nadpisu má pevnou výšku a mírnou průhlednost.
+   Lze změnit: height nebo opacity. */
 .gallery .title img {
   height: 3.75em;
   opacity: 0.75;
 }
 
+/* Masonry-like rozložení obrázků
+   CSS columns automaticky rozdělí miniatury do sloupců širokých zhruba 300 px.
+   Lze změnit šířku sloupců nebo rozvržení pomocí číselných sloupců. */
 .gallery .images {
   columns: 300px;
 }
 
+/* Miniatury vyplní šířku sloupce a mají mezery mezi sebou.
+   transition animuje změny při najetí myší.
+   Lze změnit: zaoblení, margin nebo rychlost a vlastnosti přechodu. */
 .gallery .images img {
   width: 100%;
   border-radius: 16px;
@@ -249,11 +407,16 @@
   transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
 }
 
+/* Stav při najetí myší: obrázek se mírně zvětší a získá stín.
+   Lze změnit hodnotu scale a barvu nebo velikost stínu. */
 .gallery .images img:hover {
   transform: scale(1.04);
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
 }
 
+/* PŘÍSTUPNÝ FOCUS
+   Odkazy a tlačítko zpět dostanou při ovládání klávesnicí viditelný obrys.
+   Lze změnit barvu, tloušťku a vzdálenost outline-offset. */
 .gallery a:focus-visible,
 .viewer__back:focus-visible {
   outline: 2px solid #e9f1f2;
@@ -261,6 +424,11 @@
   border-radius: 4px;
 }
 
+/* ============================================
+   DETAILNÍ ZOBRAZENÍ (VIEWER)
+   Pozadí je tmavě hnědé a na mobilních zařízeních respektuje safe area.
+   env(...) zabraňuje překrytí notifikačními lištami nebo výřezy obrazovky.
+   ============================================ */
 .viewer-page {
   background: linear-gradient(135deg, #232018, #231c16);
   background-attachment: fixed;
@@ -272,6 +440,9 @@
     max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
+/* Kontejner detailu zarovná odkaz zpět nad obrázek.
+   Výška vychází z výšky okna, aby obrázek zůstal na obrazovce.
+   Lze změnit: gap, výšku minus, maximální šířku nebo padding-top. */
 .viewer {
   display: flex;
   flex-direction: column;
@@ -284,6 +455,8 @@
   padding-top: 20px;
 }
 
+/* Odkaz zpět do galerie má výrazné písmo Poppins a zvýrazní se při hoveru.
+   Lze změnit text, barvu nebo typografii přímo zde i v HTML. */
 .viewer__back {
   align-self: flex-start;
   padding-left: 20px;
@@ -299,6 +472,8 @@
   color: #e9f1f2;
 }
 
+/* Figure odstraňuje výchozí okraje a vycentruje obrázek.
+   flex: 1 rozdělí dostupnou výšku mezi obsah a horní odkaz zpět. */
 .viewer__figure {
   margin: 0;
   flex: 1;
@@ -308,6 +483,9 @@
   min-height: 0;
 }
 
+/* Velký obrázek zachová poměr stran díky width/height: auto a object-fit: contain.
+   Nepřekročí šířku ani výšku kontejneru.
+   Lze změnit: max-height, zaoblení nebo object-fit. */
 .viewer__img {
   max-width: 100%;
   max-height: min(85vh, calc(100dvh - 120px));
